@@ -1,0 +1,2977 @@
+
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wspólna tablica</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    overflow: hidden;
+    font-family: Arial, sans-serif;
+    background: white;
+}
+
+[hidden] { display: none !important; }
+button { cursor: pointer; }
+
+button:disabled {
+    opacity: .55;
+    cursor: wait;
+}
+
+.authBox {
+    width: 100%;
+    max-width: 390px;
+    background: white;
+    padding: 25px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+}
+
+#authScreen {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: white;
+    padding: 20px;
+}
+
+.authBox h1 {
+    text-align: center;
+    margin-top: 0;
+}
+
+.authBox input {
+    width: 100%;
+    padding: 12px;
+    margin: 7px 0;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    font-size: 15px;
+}
+
+.authBox button {
+    width: 100%;
+    padding: 11px;
+    margin-top: 9px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    background: white;
+    color: black;
+    font-size: 15px;
+}
+
+.authBox button:hover,
+.serverTile:hover {
+    background: #f5f5f5;
+}
+
+.authHint {
+    color: #666;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+#authMessage {
+    min-height: 20px;
+    font-size: 13px;
+    color: #c22;
+    margin-top: 12px;
+    overflow-wrap: anywhere;
+}
+
+/* EKRAN GŁÓWNY */
+
+#homeScreen {
+    min-height: 100vh;
+    padding: 35px;
+    background: white;
+    overflow-y: auto;
+}
+
+.homeContent {
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+.homeHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid #ddd;
+    padding-bottom: 15px;
+    margin-bottom: 25px;
+}
+
+.homeHeader h1 {
+    font-size: 25px;
+    font-weight: normal;
+    margin: 0;
+}
+
+.headerActions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+#homeAccountName {
+    font-size: 14px;
+    color: #333;
+    max-width: 160px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.homeSection {
+    margin: 25px 0;
+}
+
+.homeSection h2 {
+    font-size: 18px;
+    font-weight: normal;
+    margin-bottom: 12px;
+}
+
+.serverList {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.serverTile {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    min-width: 190px;
+    min-height: 65px;
+    padding: 14px 18px;
+    border: 1px solid #ccc;
+    border-radius: 12px;
+    background: white;
+    color: #222;
+    font-size: 15px;
+    text-align: left;
+    transition: background 0.15s;
+}
+
+.serverTile:hover {
+    border-color: #999;
+}
+
+.serverDescription {
+    font-size: 13px;
+    color: #777;
+    margin-top: 10px;
+}
+
+#createPrivateRoomButton {
+    margin-top: 12px;
+}
+
+#recentRooms {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.emptyRecent {
+    font-size: 14px;
+    color: #777;
+}
+
+/* PRZYCISKI POWIADOMIEŃ */
+
+.notificationButton {
+    position: relative;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    background: white;
+    min-width: 42px;
+    height: 42px;
+    font-size: 21px;
+}
+
+.notificationButton:hover {
+    background: #f3f3f3;
+}
+
+.notificationCount {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 18px;
+    height: 18px;
+    padding: 2px 5px;
+    border-radius: 20px;
+    background: #d22;
+    color: white;
+    font-size: 11px;
+    font-weight: bold;
+}
+
+/* TABLICA */
+
+.toolbar {
+    height: 60px;
+    width: 100%;
+    background: #eeeeee;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 15px;
+    position: relative;
+    z-index: 2;
+}
+
+.tool {
+    width: 43px;
+    height: 43px;
+    border: none;
+    border-radius: 8px;
+    background: white;
+    font-size: 23px;
+    cursor: pointer;
+}
+
+.tool svg,
+.notificationButton svg {
+    width: 23px;
+    height: 23px;
+    display: block;
+    margin: auto;
+    fill: none;
+    stroke: #111;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.notificationButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.tool:hover { background: #dddddd; }
+
+.tool.active {
+    background: #cce0ff;
+    outline: 2px solid #6699dd;
+}
+
+#canvas {
+    display: block;
+    width: 100%;
+    height: calc(100vh - 60px);
+    background: white;
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M12 2V22 M2 12H22' stroke='white' stroke-width='4'/%3E%3Cpath d='M12 2V22 M2 12H22' stroke='black' stroke-width='1.8'/%3E%3C/svg%3E") 12 12, crosshair;
+    touch-action: none;
+}
+
+.panel {
+    display: none;
+    position: absolute;
+    top: 65px;
+    left: 265px;
+    background: white;
+    padding: 15px;
+    border-radius: 10px;
+    box-shadow: 0 3px 15px #0003;
+    width: 250px;
+    z-index: 5;
+}
+
+.panel.open { display: block; }
+
+.panel h3 {
+    margin: 5px 0 10px;
+    font-size: 15px;
+}
+
+.setting { margin-bottom: 17px; }
+
+.setting input {
+    width: 100%;
+    cursor: pointer;
+}
+
+.value {
+    font-size: 13px;
+    color: #555;
+    margin-top: 5px;
+}
+
+.colors {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+}
+
+.color {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 2px solid #ddd;
+    cursor: pointer;
+}
+
+.color.selected { outline: 3px solid #777; }
+
+#accountName {
+    margin-left: auto;
+    font-size: 14px;
+    color: #333;
+    max-width: 160px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    flex: 0 1 auto;
+}
+
+#logoutButton,
+#backButton,
+#homeLogoutButton {
+    border: none;
+    border-radius: 7px;
+    padding: 10px 13px;
+    cursor: pointer;
+    background: white;
+}
+
+#currentRoomName {
+    font-size: 14px;
+    color: #555;
+    max-width: 180px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+#zoomInfo {
+    position: absolute;
+    right: 15px;
+    bottom: 15px;
+    z-index: 3;
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    padding: 7px 10px;
+    font-size: 13px;
+    color: #555;
+    pointer-events: none;
+}
+
+/* OKNA ZAPROSZEŃ I ZARZĄDZANIA */
+
+.floatingPanel {
+    position: fixed;
+    top: 75px;
+    right: 20px;
+    width: min(390px, calc(100vw - 30px));
+    max-height: calc(100vh - 100px);
+    overflow-y: auto;
+    padding: 18px;
+    background: white;
+    border: 1px solid #ccc;
+    border-radius: 12px;
+    box-shadow: 0 5px 25px #0002;
+    z-index: 20;
+}
+
+.floatingPanel h2 {
+    font-size: 18px;
+    font-weight: normal;
+    margin: 0 0 15px;
+}
+
+.panelHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.closePanelButton {
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    background: white;
+    padding: 6px 10px;
+    font-size: 17px;
+}
+
+.panelInput {
+    width: 100%;
+    padding: 11px;
+    border: 1px solid #ccc;
+    border-radius: 7px;
+    font-size: 14px;
+    margin: 7px 0;
+}
+
+.actionButton {
+    border: 1px solid #ccc;
+    border-radius: 7px;
+    padding: 9px 12px;
+    background: white;
+    color: #222;
+    font-size: 14px;
+}
+
+.actionButton:hover {
+    background: #f3f3f3;
+}
+
+.panelActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 8px;
+}
+
+.panelDivider {
+    border: 0;
+    border-top: 1px solid #eee;
+    margin: 17px 0;
+}
+
+.panelItem {
+    border: 1px solid #e1e1e1;
+    border-radius: 8px;
+    padding: 11px;
+    margin: 8px 0;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.panelItem strong {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: normal;
+}
+
+.panelItem small {
+    display: block;
+    color: #777;
+    margin-top: 4px;
+}
+
+.panelEmpty {
+    color: #777;
+    font-size: 13px;
+    padding: 8px 0;
+}
+
+.panelStatus {
+    min-height: 18px;
+    margin-top: 9px;
+    font-size: 13px;
+    color: #555;
+    overflow-wrap: anywhere;
+}
+
+.dangerButton {
+    color: #b22;
+}
+
+@media (max-width: 600px) {
+    #authScreen {
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        align-items: flex-start;
+        justify-content: center;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .authBox {
+        margin-top: 20px;
+        margin-bottom: 20px;
+        flex-shrink: 0;
+    }
+
+    #homeScreen {
+        padding: 20px;
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        justify-content: flex-start;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .homeHeader {
+        gap: 6px;
+    }
+
+    .homeHeader h1 {
+        font-size: 21px;
+    }
+
+    .headerActions {
+        gap: 5px;
+    }
+
+    #homeAccountName {
+        font-size: 12px;
+        max-width: 85px;
+    }
+
+    #homeLogoutButton {
+        padding: 8px;
+        font-size: 12px;
+        white-space: nowrap;
+    }
+
+    .serverTile {
+        min-width: 150px;
+    }
+
+    /* MNIEJSZY PASEK NARZĘDZI */
+
+    .toolbar {
+        height: 48px;
+        gap: 3px;
+        padding: 4px 5px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        flex-wrap: nowrap;
+        scrollbar-width: none;
+    }
+
+    .toolbar::-webkit-scrollbar {
+        display: none;
+    }
+
+    .tool {
+        flex: 0 0 30px;
+        width: 30px;
+        min-width: 30px;
+        height: 34px;
+        border-radius: 6px;
+        font-size: 18px;
+        padding: 2px;
+    }
+
+    .tool svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    #backButton {
+        flex: 0 0 32px;
+        min-width: 32px;
+        padding: 5px;
+        font-size: 17px;
+    }
+
+    #logoutButton {
+        flex: 0 0 auto;
+        padding: 7px 8px;
+        font-size: 12px;
+        white-space: nowrap;
+    }
+
+    .notificationButton {
+        flex: 0 0 32px;
+        min-width: 32px;
+        width: 32px;
+        height: 34px;
+        font-size: 17px;
+        border-radius: 6px;
+    }
+
+    .notificationButton svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    #currentRoomName {
+        display: none;
+    }
+
+    #accountName {
+        display: inline-block;
+        font-size: 11px;
+        max-width: 85px;
+        margin-left: 3px;
+    }
+
+    /* WIĘKSZA POWIERZCHNIA TABLICY */
+
+    #canvas {
+        width: 100%;
+        height: calc(100vh - 48px);
+        height: calc(100dvh - 48px);
+    }
+
+    #zoomInfo {
+        right: 8px;
+        bottom: 8px;
+        padding: 5px 8px;
+        font-size: 12px;
+    }
+
+    /* PANELE USTAWIEŃ */
+
+    .panel {
+        top: 53px;
+        left: 8px;
+        width: min(250px, calc(100vw - 16px));
+    }
+
+    .floatingPanel {
+        right: 10px;
+        top: 60px;
+        max-height: calc(100dvh - 75px);
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div id="authScreen">
+    <div class="authBox">
+        <h1>Wspólna tablica</h1>
+
+        <input id="email" type="email" placeholder="Adres e-mail">
+        <input id="username" type="text" placeholder="Unikalna nazwa użytkownika">
+        <input id="password" type="password" placeholder="Hasło">
+
+        <p class="authHint">
+            Przy rejestracji podaj e-mail, hasło i unikalną nazwę.
+            Przy logowaniu wystarczą e-mail i hasło.
+            Jeśli konto istnieje, ale nie ma profilu, wpisz również nazwę użytkownika.
+        </p>
+
+        <button id="registerButton">Utwórz konto</button>
+        <button id="loginButton">Zaloguj się</button>
+        <button id="guestButton">Wejdź jako gość</button>
+        <button id="resetButton">Odzyskaj hasło</button>
+
+        <div id="authMessage"></div>
+    </div>
+</div>
+
+<div id="homeScreen" hidden>
+    <div class="homeContent">
+
+        <div class="homeHeader">
+            <h1>Wspólna tablica</h1>
+
+            <div class="headerActions">
+                <button class="notificationButton" id="homeNotificationsButton" title="Powiadomienia" aria-label="Powiadomienia">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+                    <span class="notificationCount" id="homeNotificationCount" hidden>0</span>
+                </button>
+
+                <span id="homeAccountName">Gość</span>
+                <button id="homeLogoutButton">Zaloguj</button>
+            </div>
+        </div>
+
+        <section class="homeSection">
+            <h2>Publiczne</h2>
+            <div class="serverList">
+                <button class="serverTile" id="publicRoomButton">
+                    Publiczna tablica
+                </button>
+            </div>
+        </section>
+
+        <section class="homeSection">
+            <h2>Prywatne</h2>
+
+            <div class="serverList" id="privateRooms">
+                <div class="serverDescription">
+                    Nie masz jeszcze prywatnych serwerów.
+                </div>
+            </div>
+
+            <button class="serverTile" id="createPrivateRoomButton" hidden>
+                + Utwórz prywatny serwer
+            </button>
+        </section>
+
+        <section class="homeSection">
+            <h2>Ostatnio odwiedzane</h2>
+            <div id="recentRooms"></div>
+        </section>
+
+    </div>
+</div>
+
+<div id="app" hidden>
+
+    <div class="toolbar">
+        <button id="backButton" title="Powrót do ekranu głównego">←</button>
+        <span id="currentRoomName"></span>
+        <button class="tool" data-tool="eraser" title="Gumka">▱</button>
+        <button class="tool active" data-tool="pen" title="Długopis">✎</button>
+        <button class="tool" id="undo" title="Cofnij">↶</button>
+        <button class="tool" id="redo" title="Przywróć">↷</button>
+
+        <button class="tool" id="colorButton" title="Kolory" aria-label="Kolory">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.2a2 2 0 0 0 1.5-3.3 1.8 1.8 0 0 1 1.4-3h1.1A4.8 4.8 0 0 0 22 10c0-3.9-4.5-7-10-7Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="11" cy="6.8" r="1"/><circle cx="16" cy="8" r="1"/></svg>
+        </button>
+
+        <button class="tool" id="sizeButton" title="Grubość" aria-label="Ustawienia grubości">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><path d="M8 4v4M15 10v4M11 16v4"/></svg>
+        </button>
+
+        <button class="notificationButton" id="boardNotificationsButton" title="Powiadomienia" aria-label="Powiadomienia">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+            <span class="notificationCount" id="boardNotificationCount" hidden>0</span>
+        </button>
+
+        <span id="accountName">Gość</span>
+        <button id="logoutButton">Zaloguj</button>
+    </div>
+
+    <div class="panel" id="colorPanel">
+        <h3>Wybierz kolor długopisu</h3>
+
+        <div class="colors">
+            <button class="color selected" style="background:#000000" data-color="#000000"></button>
+            <button class="color" style="background:#ffffff" data-color="#ffffff"></button>
+            <button class="color" style="background:#808080" data-color="#808080"></button>
+            <button class="color" style="background:#ff0000" data-color="#ff0000"></button>
+            <button class="color" style="background:#ff8800" data-color="#ff8800"></button>
+            <button class="color" style="background:#ffff00" data-color="#ffff00"></button>
+            <button class="color" style="background:#00aa00" data-color="#00aa00"></button>
+            <button class="color" style="background:#00cccc" data-color="#00cccc"></button>
+            <button class="color" style="background:#0088ff" data-color="#0088ff"></button>
+            <button class="color" style="background:#0000cc" data-color="#0000cc"></button>
+            <button class="color" style="background:#8800cc" data-color="#8800cc"></button>
+            <button class="color" style="background:#ff55aa" data-color="#ff55aa"></button>
+        </div>
+    </div>
+
+    <div class="panel" id="sizePanel">
+        <h3>Grubość długopisu</h3>
+
+        <div class="setting">
+            <input type="range" id="penSize" min="1" max="40" value="5">
+            <div class="value">Rozmiar: <span id="penValue">5</span> px</div>
+        </div>
+
+        <h3>Grubość gumki</h3>
+
+        <div class="setting">
+            <input type="range" id="eraserSize" min="5" max="100" value="25">
+            <div class="value">Rozmiar: <span id="eraserValue">25</span> px</div>
+        </div>
+    </div>
+
+    <canvas id="canvas"></canvas>
+    <div id="zoomInfo">100%</div>
+
+</div>
+
+<!-- POWIADOMIENIA -->
+
+<div class="floatingPanel" id="notificationsPanel" hidden>
+    <div class="panelHeader">
+        <h2>Powiadomienia</h2>
+        <button class="closePanelButton" id="closeNotificationsButton">×</button>
+    </div>
+
+    <div id="notificationsList">
+        <div class="panelEmpty">Wczytywanie...</div>
+    </div>
+</div>
+
+<!-- ZARZĄDZANIE SERWEREM -->
+
+<div class="floatingPanel" id="roomManager" hidden>
+    <div class="panelHeader">
+        <h2 id="managerRoomTitle">Zarządzanie serwerem</h2>
+        <button class="closePanelButton" id="closeManagerButton">×</button>
+    </div>
+
+    <p class="authHint">
+        Wpisz dokładną nazwę użytkownika, aby wysłać zaproszenie.
+    </p>
+
+    <input
+        class="panelInput"
+        id="inviteUsernameInput"
+        type="text"
+        placeholder="Nazwa użytkownika"
+        maxlength="20"
+    >
+
+    <button class="actionButton" id="sendInviteButton">
+        Wyślij zaproszenie
+    </button>
+
+    <div class="panelStatus" id="managerStatus"></div>
+
+    <hr class="panelDivider">
+
+    <h2>Członkowie serwera</h2>
+
+    <div id="membersList">
+        <div class="panelEmpty">Wczytywanie członków...</div>
+    </div>
+</div>
+
+<script type="module">
+
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/12.5.0/firebase-app.js";
+
+import {
+    initializeAuth,
+    browserSessionPersistence,
+    createUserWithEmailAndPassword,
+    signInWithEmailAndPassword,
+    signInAnonymously,
+    signOut,
+    onAuthStateChanged,
+    sendPasswordResetEmail
+} from "https://www.gstatic.com/firebasejs/12.5.0/firebase-auth.js";
+
+import {
+    getFirestore,
+    doc,
+    getDoc,
+    writeBatch,
+    collection,
+    getDocs,
+    setDoc,
+    updateDoc,
+    deleteDoc,
+    query,
+    where,
+    onSnapshot
+} from "https://www.gstatic.com/firebasejs/12.5.0/firebase-firestore.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyClGbFPtfV0A2jDck5aHNwpgh0QVzeKH7g",
+    authDomain: "wspulnatablica.firebaseapp.com",
+    projectId: "wspulnatablica",
+    storageBucket: "wspulnatablica.firebasestorage.app",
+    messagingSenderId: "419478964099",
+    appId: "1:419478964099:web:2048a5c6ccbc03394598b6",
+    measurementId: "G-MW4KQ4TWYW"
+};
+
+const appFirebase = initializeApp(firebaseConfig);
+const auth = initializeAuth(appFirebase, {
+    persistence: browserSessionPersistence
+});
+const db = getFirestore(appFirebase);
+
+const authScreen = document.getElementById("authScreen");
+const homeScreen = document.getElementById("homeScreen");
+const mainApp = document.getElementById("app");
+const authMessage = document.getElementById("authMessage");
+
+let authActionInProgress = false;
+let currentUsername = "";
+const ADMIN_USERNAME = "PRogrAMiStA2116";
+
+function isAdminAccount() {
+    return currentUsername.trim() === ADMIN_USERNAME;
+}
+
+function isValidRoomSlot(slot) {
+    return /^[1-9][0-9]*$/.test(String(slot));
+}
+
+let invitationUnsubscribe = null;
+let currentInvitations = [];
+let managedRoom = null;
+
+/* POMOCNICZE */
+
+function showMessage(message, error = true) {
+    authMessage.style.color = error ? "#c22" : "#16833b";
+    authMessage.textContent = message;
+}
+
+function showManagerStatus(message, error = false) {
+    const status = document.getElementById("managerStatus");
+    status.style.color = error ? "#b22" : "#555";
+    status.textContent = message;
+}
+
+function closeFloatingPanels() {
+    document.getElementById("notificationsPanel").hidden = true;
+    document.getElementById("roomManager").hidden = true;
+}
+
+/* AKTUALIZOWANIE NAZWY KONTA I PRZYCISKÓW */
+
+function updateAccountControls() {
+    const user = auth.currentUser;
+    const guest = !user || user.isAnonymous;
+
+    const displayedName = guest ? "Gość" : currentUsername;
+
+    document.getElementById("homeAccountName").textContent = displayedName;
+    document.getElementById("accountName").textContent = displayedName;
+
+    document.getElementById("homeLogoutButton").textContent =
+        guest ? "Zaloguj" : "Wyloguj";
+
+    document.getElementById("logoutButton").textContent =
+        guest ? "Zaloguj" : "Wyloguj";
+}
+
+function makeRoomId(ownerUid, slot) {
+    return ownerUid + "_" + slot;
+}
+
+/* ZARZĄDZANIE AKTYWNĄ TABLICĄ */
+
+let currentBoardId = null;
+let currentBoardName = "";
+let strokes = [];
+let redoStrokes = [];
+let activeStroke = null;
+let currentBoardCollection = null;
+let boardUnsubscribe = null;
+
+function getBoardStorageKey(boardId) {
+    return "wspolnaTablica_board_" + boardId;
+}
+
+function preserveOldLocalBoard(boardId) {
+    try {
+        const oldKey = getBoardStorageKey(boardId);
+        const backupKey = oldKey + "_kopia_przed_synchronizacja";
+        const oldData = localStorage.getItem(oldKey);
+
+        if (oldData && !localStorage.getItem(backupKey)) {
+            localStorage.setItem(backupKey, oldData);
+        }
+    } catch (error) {
+        console.error("Nie udało się zachować starej kopii rysunków:", error);
+    }
+}
+
+function saveCurrentBoard() {
+    if (!currentBoardId) return;
+
+    try {
+        localStorage.setItem(
+            getBoardStorageKey(currentBoardId),
+            JSON.stringify(strokes)
+        );
+    } catch (error) {
+        console.error("Nie udało się zapisać lokalnej kopii tablicy:", error);
+    }
+}
+
+function stopBoardListener() {
+    if (boardUnsubscribe) {
+        boardUnsubscribe();
+        boardUnsubscribe = null;
+    }
+}
+
+function getBoardStrokesCollection(boardId) {
+    if (boardId === "public") {
+        return collection(db, "publicBoards", "main", "strokes");
+    }
+
+    if (boardId.startsWith("private_")) {
+        const roomId = boardId.substring("private_".length);
+        const separator = roomId.lastIndexOf("_");
+
+        if (separator <= 0) {
+            throw new Error("Nieprawidłowy identyfikator prywatnej tablicy.");
+        }
+
+        const ownerUid = roomId.substring(0, separator);
+        const slot = roomId.substring(separator + 1);
+
+        if (!isValidRoomSlot(slot)) {
+            throw new Error("Nieprawidłowy numer prywatnego serwera.");
+        }
+
+        return collection(db, "users", ownerUid, "privateRooms", slot, "strokes");
+    }
+
+    throw new Error("Nieznany rodzaj tablicy.");
+}
+
+function startBoardListener(boardId) {
+    stopBoardListener();
+
+    try {
+        currentBoardCollection = getBoardStrokesCollection(boardId);
+
+        boardUnsubscribe = onSnapshot(currentBoardCollection, snapshot => {
+            if (currentBoardId !== boardId) return;
+
+            strokes = snapshot.docs.map(strokeDocument => ({
+                id: strokeDocument.id,
+                ...strokeDocument.data()
+            }));
+
+            strokes.sort((a, b) => {
+                const timeDifference = (a.createdAt || 0) - (b.createdAt || 0);
+                return timeDifference || String(a.id).localeCompare(String(b.id));
+            });
+
+            saveCurrentBoard();
+            renderCanvas();
+        }, error => {
+            console.error("Błąd synchronizacji tablicy:", error);
+            alert("Nie udało się pobrać wspólnych rysunków. Sprawdź połączenie i reguły Firebase.");
+        });
+    } catch (error) {
+        console.error(error);
+        alert("Nie udało się uruchomić synchronizacji tej tablicy.");
+    }
+}
+
+function saveStrokeToCloud(stroke) {
+    if (!currentBoardCollection || !auth.currentUser) {
+        alert("Nie można zapisać rysunku. Odśwież stronę i zaloguj się ponownie.");
+        return;
+    }
+
+    const strokeRef = doc(currentBoardCollection);
+    const strokeId = strokeRef.id;
+    const user = auth.currentUser;
+
+    stroke.id = strokeId;
+
+    setDoc(strokeRef, {
+        tool: stroke.tool,
+        color: stroke.color,
+        size: stroke.size,
+        points: stroke.points,
+        uid: user.uid,
+        createdAt: Date.now()
+    }).catch(error => {
+        console.error("Nie udało się zapisać kreski:", error);
+        strokes = strokes.filter(item => item.id !== strokeId);
+        saveCurrentBoard();
+        renderCanvas();
+        alert("Nie udało się zapisać rysunku w Firebase. Sprawdź połączenie i reguły.");
+    });
+}
+
+function loadBoard(boardId, boardName) {
+    saveCurrentBoard();
+    stopBoardListener();
+    preserveOldLocalBoard(boardId);
+
+    currentBoardId = boardId;
+    currentBoardName = boardName;
+    currentBoardCollection = null;
+    strokes = [];
+
+    redoStrokes = [];
+    activeStroke = null;
+
+    zoom = 1;
+    offsetX = 0;
+    offsetY = 0;
+
+    document.getElementById("currentRoomName").textContent = boardName;
+
+    colorPanel.classList.remove("open");
+    sizePanel.classList.remove("open");
+
+    renderCanvas();
+    startBoardListener(boardId);
+}
+
+function showHome() {
+    saveCurrentBoard();
+    stopBoardListener();
+    currentBoardCollection = null;
+
+    authScreen.hidden = true;
+    mainApp.hidden = true;
+    homeScreen.hidden = false;
+
+    updateAccountControls();
+    closeFloatingPanels();
+    updateRecentRooms();
+    loadPrivateRooms();
+}
+
+function showBoard() {
+    authScreen.hidden = true;
+    homeScreen.hidden = true;
+    mainApp.hidden = false;
+
+    updateAccountControls();
+
+    requestAnimationFrame(() => {
+        resizeCanvas();
+    });
+}
+
+async function showUserProfile(user) {
+    const userRef = doc(db, "users", user.uid);
+    const userSnapshot = await getDoc(userRef);
+
+    if (!userSnapshot.exists()) {
+        throw new Error("Brak profilu użytkownika.");
+    }
+
+    const profile = userSnapshot.data();
+    currentUsername = profile.username;
+
+    showHome();
+}
+
+async function createUserProfile(user, username) {
+
+    const usernameKey = username.toLowerCase();
+
+    if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
+        throw new Error(
+            "Nazwa musi mieć 3–20 znaków. Użyj liter, cyfr lub podkreślenia."
+        );
+    }
+
+    const usernameRef = doc(db, "usernames", usernameKey);
+    const userRef = doc(db, "users", user.uid);
+
+    const existingUsername = await getDoc(usernameRef);
+
+    if (existingUsername.exists()) {
+        const existingData = existingUsername.data();
+
+        if (existingData.uid !== user.uid) {
+            throw new Error("Ta nazwa użytkownika jest już zajęta.");
+        }
+    }
+
+    const batch = writeBatch(db);
+
+    if (!existingUsername.exists()) {
+        batch.set(usernameRef, {
+            uid: user.uid,
+            username: username,
+            usernameKey: usernameKey
+        });
+    }
+
+    batch.set(userRef, {
+        username: username,
+        usernameKey: usernameKey,
+        createdAt: new Date().toISOString()
+    });
+
+    await batch.commit();
+}
+
+/* POWIADOMIENIA O ZAPROSZENIACH */
+
+function updateNotificationCounts(count) {
+
+    const homeCount = document.getElementById("homeNotificationCount");
+    const boardCount = document.getElementById("boardNotificationCount");
+
+    [homeCount, boardCount].forEach(element => {
+        element.textContent = count;
+        element.hidden = count === 0;
+    });
+}
+
+function stopInvitationListener() {
+    if (invitationUnsubscribe) {
+        invitationUnsubscribe();
+        invitationUnsubscribe = null;
+    }
+
+    currentInvitations = [];
+    updateNotificationCounts(0);
+}
+
+function startInvitationListener(user) {
+
+    stopInvitationListener();
+
+    if (!user || user.isAnonymous) return;
+
+    const invitationsRef = collection(
+        db,
+        "users",
+        user.uid,
+        "invitations"
+    );
+
+    const pendingQuery = query(
+        invitationsRef,
+        where("status", "==", "pending")
+    );
+
+    invitationUnsubscribe = onSnapshot(
+        pendingQuery,
+        snapshot => {
+
+            currentInvitations = snapshot.docs.map(item => ({
+                id: item.id,
+                ...item.data()
+            }));
+
+            updateNotificationCounts(currentInvitations.length);
+            renderNotifications();
+
+        },
+        error => {
+            console.error("Błąd powiadomień:", error);
+            document.getElementById("notificationsList").textContent =
+                "Nie udało się wczytać zaproszeń.";
+        }
+    );
+}
+
+function renderNotifications() {
+
+    const container = document.getElementById("notificationsList");
+    container.replaceChildren();
+
+    if (currentInvitations.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "panelEmpty";
+        empty.textContent = "Nie masz nowych zaproszeń.";
+        container.appendChild(empty);
+        return;
+    }
+
+    currentInvitations.forEach(invitation => {
+
+        const item = document.createElement("div");
+        item.className = "panelItem";
+
+        const title = document.createElement("strong");
+        title.textContent = invitation.roomName || "Prywatny serwer";
+
+        const description = document.createElement("small");
+        description.textContent =
+            "Zaproszenie od: " + (invitation.inviterUsername || "Użytkownik");
+
+        const buttons = document.createElement("div");
+        buttons.className = "panelActions";
+
+        const acceptButton = document.createElement("button");
+        acceptButton.className = "actionButton";
+        acceptButton.textContent = "Akceptuj";
+
+        acceptButton.addEventListener("click", async () => {
+            acceptButton.disabled = true;
+
+            try {
+                await acceptInvitation(invitation);
+            } catch (error) {
+                console.error(error);
+                alert("Nie udało się zaakceptować zaproszenia: " + error.message);
+                acceptButton.disabled = false;
+            }
+        });
+
+        const declineButton = document.createElement("button");
+        declineButton.className = "actionButton dangerButton";
+        declineButton.textContent = "Odrzuć";
+
+        declineButton.addEventListener("click", async () => {
+            declineButton.disabled = true;
+
+            try {
+                await declineInvitation(invitation);
+            } catch (error) {
+                console.error(error);
+                alert("Nie udało się odrzucić zaproszenia: " + error.message);
+                declineButton.disabled = false;
+            }
+        });
+
+        buttons.append(acceptButton, declineButton);
+        item.append(title, description, buttons);
+        container.appendChild(item);
+    });
+}
+
+async function acceptInvitation(invitation) {
+
+    const user = auth.currentUser;
+
+    if (!user || user.isAnonymous) {
+        throw new Error("Musisz być zalogowany na konto.");
+    }
+
+    const ownerUid = invitation.ownerUid;
+    const slot = String(invitation.slot);
+    const roomId = makeRoomId(ownerUid, slot);
+
+    const inviteRef = doc(
+        db,
+        "users",
+        user.uid,
+        "invitations",
+        invitation.id
+    );
+
+    const memberRef = doc(
+        db,
+        "users",
+        ownerUid,
+        "privateRooms",
+        slot,
+        "members",
+        user.uid
+    );
+
+    const joinedRoomRef = doc(
+        db,
+        "users",
+        user.uid,
+        "joinedRooms",
+        roomId
+    );
+
+    const [inviteSnapshot, memberSnapshot, joinedSnapshot] =
+        await Promise.all([
+            getDoc(inviteRef),
+            getDoc(memberRef),
+            getDoc(joinedRoomRef)
+        ]);
+
+    if (!inviteSnapshot.exists() || inviteSnapshot.data().status !== "pending") {
+        throw new Error("To zaproszenie nie jest już aktualne.");
+    }
+
+    const roomName = invitation.roomName || "Prywatny serwer";
+    const now = new Date().toISOString();
+    const batch = writeBatch(db);
+
+    batch.update(inviteRef, {
+        status: "accepted"
+    });
+
+    if (!memberSnapshot.exists()) {
+        batch.set(memberRef, {
+            uid: user.uid,
+            username: currentUsername,
+            role: "member",
+            joinedAt: now,
+            inviteId: invitation.id
+        });
+    }
+
+    if (!joinedSnapshot.exists()) {
+        batch.set(joinedRoomRef, {
+            ownerUid: ownerUid,
+            slot: slot,
+            roomName: roomName,
+            roomId: roomId,
+            joinedAt: now
+        });
+    }
+
+    await batch.commit();
+
+    document.getElementById("notificationsPanel").hidden = true;
+
+    alert("Dołączono do serwera: " + roomName);
+
+    await loadPrivateRooms();
+}
+
+async function declineInvitation(invitation) {
+
+    const user = auth.currentUser;
+
+    if (!user || user.isAnonymous) return;
+
+    const inviteRef = doc(
+        db,
+        "users",
+        user.uid,
+        "invitations",
+        invitation.id
+    );
+
+    await updateDoc(inviteRef, {
+        status: "declined"
+    });
+}
+
+/* OTWIERANIE POWIADOMIEŃ */
+
+function toggleNotifications() {
+
+    if (!auth.currentUser || auth.currentUser.isAnonymous) {
+        alert("Zaloguj się, aby korzystać z zaproszeń.");
+        return;
+    }
+
+    const panel = document.getElementById("notificationsPanel");
+    const shouldOpen = panel.hidden;
+
+    document.getElementById("roomManager").hidden = true;
+    panel.hidden = !shouldOpen;
+
+    if (shouldOpen) {
+        renderNotifications();
+    }
+}
+
+document.getElementById("homeNotificationsButton")
+    .addEventListener("click", toggleNotifications);
+
+document.getElementById("boardNotificationsButton")
+    .addEventListener("click", toggleNotifications);
+
+document.getElementById("closeNotificationsButton")
+    .addEventListener("click", () => {
+        document.getElementById("notificationsPanel").hidden = true;
+    });
+
+/* PRYWATNE SERWERY */
+
+const privateRoomsContainer = document.getElementById("privateRooms");
+const createPrivateRoomButton = document.getElementById("createPrivateRoomButton");
+
+async function loadPrivateRooms() {
+    privateRoomsContainer.replaceChildren();
+
+    const user = auth.currentUser;
+
+    if (!user || user.isAnonymous) {
+        createPrivateRoomButton.hidden = true;
+
+        const info = document.createElement("div");
+        info.className = "serverDescription";
+        info.textContent = "Zaloguj się, aby tworzyć i otwierać prywatne serwery.";
+        privateRoomsContainer.appendChild(info);
+        return;
+    }
+
+    createPrivateRoomButton.hidden = false;
+
+    const loading = document.createElement("div");
+    loading.className = "serverDescription";
+    loading.textContent = "Wczytywanie serwerów...";
+    privateRoomsContainer.appendChild(loading);
+
+    try {
+        const ownRoomsRef = collection(
+            db,
+            "users",
+            user.uid,
+            "privateRooms"
+        );
+
+        const joinedRoomsRef = collection(
+            db,
+            "users",
+            user.uid,
+            "joinedRooms"
+        );
+
+        const [ownRoomsSnapshot, joinedSnapshot] = await Promise.all([
+            getDocs(ownRoomsRef),
+            getDocs(joinedRoomsRef)
+        ]);
+
+        privateRoomsContainer.replaceChildren();
+
+        let count = 0;
+
+        const ownRooms = ownRoomsSnapshot.docs
+            .filter(item => isValidRoomSlot(item.id))
+            .sort((a, b) => Number(a.id) - Number(b.id));
+
+        for (const item of ownRooms) {
+            count++;
+
+            const roomData = item.data();
+            const slot = item.id;
+
+            const tile = document.createElement("button");
+            tile.className = "serverTile";
+            tile.textContent = roomData.name || "Prywatny serwer";
+            tile.title = "Kliknij, aby otworzyć. Prawy przycisk myszy otwiera zarządzanie.";
+
+            tile.addEventListener("click", () => {
+                openPrivateRoom(user.uid, slot, roomData.name);
+            });
+
+            tile.addEventListener("contextmenu", event => {
+                event.preventDefault();
+                openRoomManager(user.uid, slot, roomData.name);
+            });
+
+            privateRoomsContainer.appendChild(tile);
+        }
+
+        for (const joinedDocument of joinedSnapshot.docs) {
+            const joinedData = joinedDocument.data();
+
+            const ownerUid = joinedData.ownerUid;
+            const slot = String(joinedData.slot);
+
+            if (!ownerUid || !isValidRoomSlot(slot) || ownerUid === user.uid) {
+                continue;
+            }
+
+            const ownerRoomRef = doc(
+                db,
+                "users",
+                ownerUid,
+                "privateRooms",
+                slot
+            );
+
+            const ownerRoomSnapshot = await getDoc(ownerRoomRef);
+
+            if (!ownerRoomSnapshot.exists()) continue;
+
+            const roomData = ownerRoomSnapshot.data();
+            count++;
+
+            const tile = document.createElement("button");
+            tile.className = "serverTile";
+            tile.textContent = roomData.name || joinedData.roomName || "Prywatny serwer";
+            tile.title = "Serwer udostępniony przez innego użytkownika.";
+
+            tile.addEventListener("click", () => {
+                openPrivateRoom(
+                    ownerUid,
+                    slot,
+                    roomData.name || joinedData.roomName
+                );
+            });
+
+            privateRoomsContainer.appendChild(tile);
+        }
+
+        if (count === 0) {
+            const empty = document.createElement("div");
+            empty.className = "serverDescription";
+            empty.textContent = "Nie masz jeszcze prywatnych serwerów.";
+            privateRoomsContainer.appendChild(empty);
+        }
+
+        const ownedCount = ownRooms.length;
+
+        if (isAdminAccount()) {
+            createPrivateRoomButton.hidden = false;
+        } else {
+            createPrivateRoomButton.hidden = ownedCount >= 2;
+        }
+
+    } catch (error) {
+        console.error("Błąd wczytywania prywatnych serwerów:", error);
+        privateRoomsContainer.replaceChildren();
+
+        const message = document.createElement("div");
+        message.className = "serverDescription";
+        message.textContent =
+            "Nie udało się wczytać prywatnych serwerów. Sprawdź połączenie z Firebase i reguły dostępu.";
+
+        privateRoomsContainer.appendChild(message);
+    }
+}
+
+async function createPrivateRoom() {
+
+    const user = auth.currentUser;
+
+    if (!user || user.isAnonymous) {
+        alert("Musisz zalogować się na konto, aby utworzyć prywatny serwer.");
+        return;
+    }
+
+    const admin = isAdminAccount();
+
+    const roomName = prompt(
+        "Podaj nazwę prywatnego serwera (3–30 znaków, litery, cyfry lub _):"
+    );
+
+    if (roomName === null) return;
+
+    const name = roomName.trim();
+
+    if (!/^[a-zA-Z0-9_]{3,30}$/.test(name)) {
+        alert("Nazwa musi mieć 3–30 znaków. Użyj tylko liter, cyfr lub podkreślenia.");
+        return;
+    }
+
+    const nameKey = name.toLowerCase();
+
+    createPrivateRoomButton.disabled = true;
+    createPrivateRoomButton.textContent = "Tworzenie...";
+
+    try {
+        const nameRef = doc(db, "privateRoomNames", nameKey);
+        const existingName = await getDoc(nameRef);
+
+        if (existingName.exists()) {
+            alert("Ta nazwa serwera jest już zajęta. Wybierz inną.");
+            return;
+        }
+
+        const ownRoomsRef = collection(
+            db,
+            "users",
+            user.uid,
+            "privateRooms"
+        );
+
+        const ownRoomsSnapshot = await getDocs(ownRoomsRef);
+
+        const usedSlots = ownRoomsSnapshot.docs
+            .map(item => Number(item.id))
+            .filter(number => Number.isInteger(number) && number > 0);
+
+        if (!admin && usedSlots.length >= 2) {
+            alert("Masz już maksymalną liczbę prywatnych serwerów (2).");
+            return;
+        }
+
+        let slot;
+
+        if (admin) {
+            slot = "1";
+
+            while (usedSlots.includes(Number(slot))) {
+                slot = String(Number(slot) + 1);
+            }
+        } else {
+            slot = usedSlots.includes(1) ? "2" : "1";
+        }
+
+        const roomRef = doc(
+            db,
+            "users",
+            user.uid,
+            "privateRooms",
+            slot
+        );
+
+        const batch = writeBatch(db);
+
+        batch.set(roomRef, {
+            ownerUid: user.uid,
+            name: name,
+            nameKey: nameKey,
+            createdAt: new Date().toISOString()
+        });
+
+        batch.set(nameRef, {
+            ownerUid: user.uid,
+            slot: slot,
+            name: name,
+            nameKey: nameKey
+        });
+
+        await batch.commit();
+
+        alert("Prywatny serwer został utworzony!");
+
+        await loadPrivateRooms();
+
+    } catch (error) {
+        console.error(error);
+
+        if (error.code === "permission-denied") {
+            alert("Firebase zablokował utworzenie serwera. Możliwe, że trzeba zmienić reguły zabezpieczeń.");
+        } else {
+            alert("Nie udało się utworzyć serwera: " + error.message);
+        }
+
+    } finally {
+        createPrivateRoomButton.disabled = false;
+        createPrivateRoomButton.textContent = "+ Utwórz prywatny serwer";
+    }
+}
+
+createPrivateRoomButton.addEventListener("click", createPrivateRoom);
+
+/* OTWIERANIE PRYWATNEJ TABLICY */
+
+async function openPrivateRoom(ownerUid, slot, roomName) {
+
+    const user = auth.currentUser;
+
+    if (!user || user.isAnonymous) {
+        alert("Zaloguj się na konto, aby otworzyć prywatny serwer.");
+        return;
+    }
+
+    slot = String(slot);
+
+    if (!isValidRoomSlot(slot)) {
+        alert("Nieprawidłowy numer serwera.");
+        return;
+    }
+
+    try {
+        const roomRef = doc(
+            db,
+            "users",
+            ownerUid,
+            "privateRooms",
+            slot
+        );
+
+        const roomSnapshot = await getDoc(roomRef);
+
+        if (!roomSnapshot.exists()) {
+            alert("Ten serwer już nie istnieje.");
+            await loadPrivateRooms();
+            return;
+        }
+
+        if (ownerUid !== user.uid) {
+
+            const memberRef = doc(
+                db,
+                "users",
+                ownerUid,
+                "privateRooms",
+                slot,
+                "members",
+                user.uid
+            );
+
+            const memberSnapshot = await getDoc(memberRef);
+
+            if (!memberSnapshot.exists()) {
+                alert("Nie masz już dostępu do tego serwera.");
+                await loadPrivateRooms();
+                return;
+            }
+        }
+
+        const actualName = roomSnapshot.data().name || roomName;
+        const boardId = "private_" + ownerUid + "_" + slot;
+
+        loadBoard(boardId, actualName);
+        showBoard();
+
+        saveRecentRoom({
+            type: "private",
+            slot: slot,
+            ownerUid: ownerUid,
+            name: actualName
+        });
+
+    } catch (error) {
+        console.error(error);
+        alert("Nie udało się otworzyć prywatnego serwera. Sprawdź dostęp i reguły Firebase.");
+    }
+}
+
+/* MENU ZARZĄDZANIA SERWEREM */
+
+async function openRoomManager(ownerUid, slot, roomName) {
+
+    const user = auth.currentUser;
+
+    if (!user || user.isAnonymous || ownerUid !== user.uid) {
+        return;
+    }
+
+    managedRoom = {
+        ownerUid: ownerUid,
+        slot: String(slot),
+        roomName: roomName
+    };
+
+    document.getElementById("managerRoomTitle").textContent =
+        "Zarządzanie: " + roomName;
+
+    document.getElementById("inviteUsernameInput").value = "";
+    showManagerStatus("");
+
+    document.getElementById("notificationsPanel").hidden = true;
+    document.getElementById("roomManager").hidden = false;
+
+    await loadRoomMembers();
+}
+
+async function loadRoomMembers() {
+
+    if (!managedRoom) return;
+
+    const container = document.getElementById("membersList");
+    container.replaceChildren();
+
+    const loading = document.createElement("div");
+    loading.className = "panelEmpty";
+    loading.textContent = "Wczytywanie członków...";
+    container.appendChild(loading);
+
+    try {
+        const membersRef = collection(
+            db,
+            "users",
+            managedRoom.ownerUid,
+            "privateRooms",
+            managedRoom.slot,
+            "members"
+        );
+
+        const snapshot = await getDocs(membersRef);
+
+        container.replaceChildren();
+
+        const ownerItem = document.createElement("div");
+        ownerItem.className = "panelItem";
+
+        const ownerName = document.createElement("strong");
+        ownerName.textContent = currentUsername + " (właściciel)";
+
+        ownerItem.appendChild(ownerName);
+        container.appendChild(ownerItem);
+
+        let memberCount = 0;
+
+        snapshot.forEach(memberDocument => {
+
+            const memberData = memberDocument.data();
+            const memberUid = memberDocument.id;
+
+            if (memberUid === auth.currentUser.uid) return;
+
+            memberCount++;
+
+            const item = document.createElement("div");
+            item.className = "panelItem";
+
+            const name = document.createElement("strong");
+            name.textContent = memberData.username || "Użytkownik";
+
+            const description = document.createElement("small");
+            description.textContent = "Członek serwera";
+
+            const removeButton = document.createElement("button");
+            removeButton.className = "actionButton dangerButton";
+            removeButton.textContent = "Odbierz dostęp";
+
+            removeButton.addEventListener("click", async () => {
+
+                const confirmed = confirm(
+                    "Czy na pewno chcesz odebrać temu użytkownikowi dostęp do serwera?"
+                );
+
+                if (!confirmed) return;
+
+                removeButton.disabled = true;
+
+                try {
+                    await removeRoomMember(memberUid);
+                    await loadRoomMembers();
+                } catch (error) {
+                    console.error(error);
+                    alert("Nie udało się usunąć członka: " + error.message);
+                    removeButton.disabled = false;
+                }
+            });
+
+            item.append(name, description, removeButton);
+            container.appendChild(item);
+        });
+
+        if (memberCount === 0) {
+            const empty = document.createElement("div");
+            empty.className = "panelEmpty";
+            empty.textContent = "Ten serwer nie ma jeszcze członków.";
+            container.appendChild(empty);
+        }
+
+    } catch (error) {
+        console.error(error);
+        container.replaceChildren();
+
+        const message = document.createElement("div");
+        message.className = "panelEmpty";
+        message.textContent = "Nie udało się wczytać członków.";
+        container.appendChild(message);
+    }
+}
+
+async function removeRoomMember(memberUid) {
+
+    const user = auth.currentUser;
+
+    if (!user || !managedRoom || user.uid !== managedRoom.ownerUid) {
+        throw new Error("Tylko właściciel może usuwać członków.");
+    }
+
+    const memberRef = doc(
+        db,
+        "users",
+        managedRoom.ownerUid,
+        "privateRooms",
+        managedRoom.slot,
+        "members",
+        memberUid
+    );
+
+    const joinedRoomRef = doc(
+        db,
+        "users",
+        memberUid,
+        "joinedRooms",
+        makeRoomId(managedRoom.ownerUid, managedRoom.slot)
+    );
+
+    const batch = writeBatch(db);
+
+    batch.delete(memberRef);
+    batch.delete(joinedRoomRef);
+
+    await batch.commit();
+
+    alert("Dostęp użytkownika został odebrany.");
+}
+
+/* WYSYŁANIE ZAPROSZENIA */
+
+document.getElementById("sendInviteButton").addEventListener("click", async () => {
+
+    const user = auth.currentUser;
+
+    if (!user || user.isAnonymous || !managedRoom) {
+        showManagerStatus("Nie można wysłać zaproszenia.", true);
+        return;
+    }
+
+    const input = document.getElementById("inviteUsernameInput");
+    const username = input.value.trim();
+
+    if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
+        showManagerStatus("Wpisz poprawną nazwę użytkownika.", true);
+        return;
+    }
+
+    const usernameKey = username.toLowerCase();
+    const button = document.getElementById("sendInviteButton");
+
+    button.disabled = true;
+    showManagerStatus("Wyszukiwanie użytkownika...");
+
+    try {
+        const usernameRef = doc(db, "usernames", usernameKey);
+        const usernameSnapshot = await getDoc(usernameRef);
+
+        if (!usernameSnapshot.exists()) {
+            showManagerStatus("Nie znaleziono użytkownika o takiej nazwie.", true);
+            return;
+        }
+
+        const targetData = usernameSnapshot.data();
+        const targetUid = targetData.uid;
+
+        if (!targetUid) {
+            showManagerStatus("Profil użytkownika jest nieprawidłowy.", true);
+            return;
+        }
+
+        if (targetUid === user.uid) {
+            showManagerStatus("Nie możesz zaprosić samego siebie.", true);
+            return;
+        }
+
+        const memberRef = doc(
+            db,
+            "users",
+            user.uid,
+            "privateRooms",
+            managedRoom.slot,
+            "members",
+            targetUid
+        );
+
+        const memberSnapshot = await getDoc(memberRef);
+
+        if (memberSnapshot.exists()) {
+            showManagerStatus("Ten użytkownik już jest członkiem serwera.", true);
+            return;
+        }
+
+        const invitationRef = doc(
+            collection(db, "users", targetUid, "invitations")
+        );
+
+        await setDoc(invitationRef, {
+            ownerUid: user.uid,
+            slot: managedRoom.slot,
+            roomName: managedRoom.roomName,
+            inviteeUid: targetUid,
+            inviteeUsernameKey: usernameKey,
+            inviterUsername: currentUsername,
+            status: "pending",
+            createdAt: new Date().toISOString()
+        });
+
+        input.value = "";
+        showManagerStatus("Zaproszenie zostało wysłane.");
+
+    } catch (error) {
+        console.error(error);
+
+        if (error.code === "permission-denied") {
+            showManagerStatus(
+                "Firebase zablokował wysłanie zaproszenia. Sprawdzimy reguły.",
+                true
+            );
+        } else {
+            showManagerStatus("Nie udało się wysłać zaproszenia: " + error.message, true);
+        }
+
+    } finally {
+        button.disabled = false;
+    }
+});
+
+document.getElementById("closeManagerButton").addEventListener("click", () => {
+    document.getElementById("roomManager").hidden = true;
+    managedRoom = null;
+});
+
+/* TWORZENIE PUBLICZNEJ TABLICY */
+
+async function openPublicRoom() {
+
+    try {
+        if (!auth.currentUser) {
+            await signInAnonymously(auth);
+        }
+
+        loadBoard("public", "Publiczna tablica");
+        showBoard();
+
+        saveRecentRoom({
+            type: "public",
+            name: "Publiczna tablica"
+        });
+
+    } catch (error) {
+        console.error(error);
+        alert("Nie udało się otworzyć publicznej tablicy. Sprawdź ustawienia Firebase.");
+    }
+}
+
+document.getElementById("publicRoomButton").addEventListener("click", async () => {
+
+    const button = document.getElementById("publicRoomButton");
+    button.disabled = true;
+
+    await openPublicRoom();
+
+    button.disabled = false;
+});
+
+/* OSTATNIO ODWIEDZANE */
+
+function getRecentRoomsStorageKey() {
+    const user = auth.currentUser;
+    return user && !user.isAnonymous
+        ? "recentRooms_" + user.uid
+        : "recentRooms_guest";
+}
+
+function saveRecentRoom(room) {
+
+    const storageKey = getRecentRoomsStorageKey();
+    let rooms = [];
+
+    try {
+        rooms = JSON.parse(localStorage.getItem(storageKey) || "[]");
+    } catch (error) {
+        rooms = [];
+    }
+
+    if (typeof room === "string") {
+        room = {
+            type: room === "Publiczna tablica" ? "public" : "unknown",
+            name: room
+        };
+    }
+
+    const key = JSON.stringify(room);
+
+    rooms = rooms.filter(item => {
+        if (typeof item === "string") {
+            return item !== room.name;
+        }
+        return JSON.stringify(item) !== key;
+    });
+
+    rooms.unshift(room);
+    rooms = rooms.slice(0, 3);
+
+    localStorage.setItem(storageKey, JSON.stringify(rooms));
+    updateRecentRooms();
+}
+
+function updateRecentRooms() {
+
+    const container = document.getElementById("recentRooms");
+    const storageKey = getRecentRoomsStorageKey();
+    let rooms = [];
+
+    try {
+        rooms = JSON.parse(localStorage.getItem(storageKey) || "[]");
+    } catch (error) {
+        rooms = [];
+    }
+
+    container.replaceChildren();
+
+    if (rooms.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "emptyRecent";
+        empty.textContent = "Brak odwiedzonych serwerów.";
+        container.appendChild(empty);
+        return;
+    }
+
+    rooms.forEach(item => {
+
+        const room = typeof item === "string"
+            ? { type: item === "Publiczna tablica" ? "public" : "unknown", name: item }
+            : item;
+
+        const tile = document.createElement("button");
+        tile.className = "serverTile";
+        tile.textContent = room.name;
+
+        tile.addEventListener("click", async () => {
+
+            if (room.type === "public") {
+                await openPublicRoom();
+                return;
+            }
+
+            const user = auth.currentUser;
+
+            if (room.type === "private" && user && !user.isAnonymous) {
+
+                const ownerUid = room.ownerUid || room.uid;
+
+                if (!ownerUid || !room.slot) {
+                    alert("Nie można rozpoznać tego zapisanego serwera.");
+                    return;
+                }
+
+                await openPrivateRoom(ownerUid, room.slot, room.name);
+                return;
+            }
+
+            alert("Nie można otworzyć tego serwera. Zaloguj się na właściwe konto.");
+        });
+
+        container.appendChild(tile);
+    });
+}
+
+/* POWRÓT I LOGOWANIE / WYLOGOWANIE */
+
+document.getElementById("backButton").addEventListener("click", () => {
+    saveCurrentBoard();
+    showHome();
+});
+
+async function logout() {
+    saveCurrentBoard();
+    stopBoardListener();
+    currentBoardCollection = null;
+
+    try {
+        stopInvitationListener();
+        await signOut(auth);
+
+        currentUsername = "";
+        currentBoardId = null;
+        currentBoardName = "";
+        closeFloatingPanels();
+
+        authScreen.hidden = false;
+        homeScreen.hidden = true;
+        mainApp.hidden = true;
+
+    } catch (error) {
+        console.error(error);
+        alert("Nie udało się wylogować.");
+    }
+}
+
+/* PRZEJŚCIE GOŚCIA DO LOGOWANIA */
+
+async function loginFromGuest() {
+    try {
+        saveCurrentBoard();
+        stopBoardListener();
+        stopInvitationListener();
+
+        currentBoardCollection = null;
+        currentBoardId = null;
+        currentBoardName = "";
+        currentUsername = "";
+
+        closeFloatingPanels();
+
+        if (auth.currentUser && auth.currentUser.isAnonymous) {
+            await signOut(auth);
+        }
+
+        homeScreen.hidden = true;
+        mainApp.hidden = true;
+        authScreen.hidden = false;
+
+        showMessage("Możesz teraz zalogować się na swoje konto.", false);
+
+    } catch (error) {
+        console.error(error);
+        alert("Nie udało się przejść do logowania.");
+    }
+}
+
+/* WSPÓLNA OBSŁUGA PRZYCISKÓW KONTA */
+
+async function handleAccountButton() {
+    const user = auth.currentUser;
+
+    if (!user || user.isAnonymous) {
+        await loginFromGuest();
+    } else {
+        await logout();
+    }
+}
+
+document.getElementById("logoutButton")
+    .addEventListener("click", handleAccountButton);
+
+document.getElementById("homeLogoutButton")
+    .addEventListener("click", handleAccountButton);
+
+onAuthStateChanged(auth, async user => {
+
+    if (authActionInProgress) return;
+
+    if (user && !user.isAnonymous) {
+        try {
+            await showUserProfile(user);
+            updateAccountControls();
+            startInvitationListener(user);
+        } catch (error) {
+            console.error(error);
+            stopInvitationListener();
+            await signOut(auth);
+
+            authScreen.hidden = false;
+            homeScreen.hidden = true;
+            mainApp.hidden = true;
+
+            showMessage("To konto nie ma profilu na tablicy. Zaloguj się ponownie, wpisując również nazwę użytkownika.");
+        }
+    } else if (user && user.isAnonymous) {
+        stopInvitationListener();
+
+        currentUsername = "";
+        updateAccountControls();
+
+        if (!authScreen.hidden) {
+            showHome();
+        }
+    } else {
+        stopInvitationListener();
+        stopBoardListener();
+        currentBoardCollection = null;
+
+        currentUsername = "";
+        currentBoardId = null;
+        currentBoardName = "";
+
+        updateAccountControls();
+
+        homeScreen.hidden = true;
+        mainApp.hidden = true;
+        authScreen.hidden = false;
+    }
+});
+
+/* REJESTRACJA */
+
+document.getElementById("registerButton").addEventListener("click", async () => {
+
+    const email = document.getElementById("email").value.trim();
+    const username = document.getElementById("username").value.trim();
+    const password = document.getElementById("password").value;
+
+    if (!email || !username || !password) {
+        showMessage("Wypełnij e-mail, nazwę użytkownika i hasło.");
+        return;
+    }
+
+    if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
+        showMessage("Nazwa musi mieć 3–20 znaków. Użyj liter, cyfr lub podkreślenia.");
+        return;
+    }
+
+    if (password.length < 6) {
+        showMessage("Hasło musi mieć co najmniej 6 znaków.");
+        return;
+    }
+
+    const button = document.getElementById("registerButton");
+    button.disabled = true;
+    authActionInProgress = true;
+
+    showMessage("Tworzenie konta...", false);
+
+    try {
+        const credential = await createUserWithEmailAndPassword(
+            auth, email, password
+        );
+
+        await createUserProfile(credential.user, username);
+        await showUserProfile(credential.user);
+        updateAccountControls();
+        startInvitationListener(credential.user);
+
+    } catch (error) {
+        console.error(error);
+
+        const messages = {
+            "auth/email-already-in-use": "Ten adres e-mail jest już używany. Spróbuj się zalogować.",
+            "auth/invalid-email": "Podany adres e-mail jest nieprawidłowy.",
+            "auth/weak-password": "Hasło jest za słabe.",
+            "auth/network-request-failed": "Problem z połączeniem internetowym."
+        };
+
+        showMessage(messages[error.code] || error.message);
+
+    } finally {
+        authActionInProgress = false;
+        button.disabled = false;
+    }
+});
+
+/* LOGOWANIE */
+
+document.getElementById("loginButton").addEventListener("click", async () => {
+
+    const email = document.getElementById("email").value.trim();
+    const username = document.getElementById("username").value.trim();
+    const password = document.getElementById("password").value;
+
+    if (!email || !password) {
+        showMessage("Wpisz e-mail i hasło.");
+        return;
+    }
+
+    const button = document.getElementById("loginButton");
+    button.disabled = true;
+    authActionInProgress = true;
+
+    try {
+        const credential = await signInWithEmailAndPassword(
+            auth, email, password
+        );
+
+        const user = credential.user;
+        const userRef = doc(db, "users", user.uid);
+        const userSnapshot = await getDoc(userRef);
+
+        if (userSnapshot.exists()) {
+            await showUserProfile(user);
+        } else {
+            if (!username) {
+                await signOut(auth);
+                showMessage("To konto nie ma jeszcze profilu. Wpisz nazwę użytkownika i zaloguj się ponownie.");
+                return;
+            }
+
+            await createUserProfile(user, username);
+            await showUserProfile(user);
+        }
+
+        updateAccountControls();
+        startInvitationListener(user);
+
+    } catch (error) {
+        console.error(error);
+
+        const messages = {
+            "auth/invalid-credential": "Nieprawidłowy e-mail lub hasło.",
+            "auth/user-not-found": "Nie znaleziono takiego konta.",
+            "auth/wrong-password": "Nieprawidłowe hasło.",
+            "auth/too-many-requests": "Zbyt wiele prób. Spróbuj później.",
+            "permission-denied": "Firebase zablokował zapis profilu. Sprawdzimy reguły bazy."
+        };
+
+        showMessage(messages[error.code] || error.message);
+
+    } finally {
+        authActionInProgress = false;
+        button.disabled = false;
+    }
+});
+
+/* WEJŚCIE JAKO GOŚĆ */
+
+document.getElementById("guestButton").addEventListener("click", async () => {
+
+    const button = document.getElementById("guestButton");
+    button.disabled = true;
+    authActionInProgress = true;
+    showMessage("Wchodzenie jako gość...", false);
+
+    try {
+        await signInAnonymously(auth);
+        authActionInProgress = false;
+        currentUsername = "";
+        showHome();
+
+    } catch (error) {
+        console.error("Nie udało się wejść jako gość:", error);
+
+        authActionInProgress = false;
+
+        if (error.code === "auth/operation-not-allowed") {
+            showMessage("Logowanie anonimowe jest wyłączone w Firebase. Trzeba je włączyć w Authentication.");
+        } else if (error.code === "auth/network-request-failed") {
+            showMessage("Brak połączenia z internetem. Spróbuj ponownie.");
+        } else {
+            showMessage("Nie udało się wejść jako gość: " + error.message);
+        }
+
+    } finally {
+        button.disabled = false;
+    }
+});
+
+/* ODZYSKIWANIE HASŁA */
+
+document.getElementById("resetButton").addEventListener("click", async () => {
+
+    const email = document.getElementById("email").value.trim();
+
+    if (!email) {
+        showMessage("Najpierw wpisz swój adres e-mail.");
+        return;
+    }
+
+    try {
+        await sendPasswordResetEmail(auth, email);
+        showMessage("Wysłaliśmy wiadomość do odzyskiwania hasła.", false);
+    } catch (error) {
+        console.error(error);
+        showMessage("Nie udało się wysłać wiadomości. Sprawdź adres e-mail.");
+    }
+});
+
+/* RYSOWANIE NA DUŻEJ TABLICY */
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+const zoomInfo = document.getElementById("zoomInfo");
+
+let currentTool = "pen";
+let penColor = "#000000";
+let penSize = 5;
+let eraserSize = 25;
+
+let zoom = 1;
+let offsetX = 0;
+let offsetY = 0;
+
+let drawing = false;
+let panning = false;
+let lastPointerX = 0;
+let lastPointerY = 0;
+
+function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    renderCanvas();
+}
+
+function updateZoomInfo() {
+    zoomInfo.textContent = Math.round(zoom * 100) + "%";
+}
+
+function screenToWorld(x, y) {
+    return {
+        x: (x - offsetX) / zoom,
+        y: (y - offsetY) / zoom
+    };
+}
+
+function renderCanvas() {
+
+    const dpr = window.devicePixelRatio || 1;
+    const width = canvas.width / dpr;
+    const height = canvas.height / dpr;
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+
+    ctx.save();
+    ctx.translate(offsetX, offsetY);
+    ctx.scale(zoom, zoom);
+
+    function drawStroke(stroke) {
+
+        if (!stroke || !stroke.points || stroke.points.length === 0) return;
+
+        ctx.save();
+
+        if (stroke.tool === "eraser") {
+            ctx.globalCompositeOperation = "destination-out";
+            ctx.strokeStyle = "rgba(0,0,0,1)";
+            ctx.fillStyle = "rgba(0,0,0,1)";
+        } else {
+            ctx.globalCompositeOperation = "source-over";
+            ctx.strokeStyle = stroke.color;
+            ctx.fillStyle = stroke.color;
+        }
+
+        ctx.lineWidth = stroke.size;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        const points = stroke.points;
+
+        ctx.beginPath();
+        ctx.moveTo(points[0].x, points[0].y);
+
+        if (points.length === 1) {
+            ctx.arc(
+                points[0].x,
+                points[0].y,
+                stroke.size / 2,
+                0,
+                Math.PI * 2
+            );
+            ctx.fill();
+        } else {
+            for (let i = 1; i < points.length; i++) {
+                ctx.lineTo(points[i].x, points[i].y);
+            }
+            ctx.stroke();
+        }
+
+        ctx.restore();
+    }
+
+    strokes.forEach(drawStroke);
+    drawStroke(activeStroke);
+
+    ctx.restore();
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    updateZoomInfo();
+}
+
+window.addEventListener("resize", () => {
+    if (!mainApp.hidden) resizeCanvas();
+});
+
+/* MYSZ */
+
+canvas.addEventListener("contextmenu", event => {
+    event.preventDefault();
+});
+
+/* OBSŁUGA RYSOWANIA I DWÓCH PALCÓW */
+
+let activeTouchPointers = new Map();
+let pinching = false;
+
+let pinchStartDistance = 0;
+let pinchStartZoom = 1;
+let pinchWorldX = 0;
+let pinchWorldY = 0;
+
+function finishDrawing() {
+    if (!drawing || !activeStroke) return;
+
+    const finishedStroke = activeStroke;
+
+    activeStroke = null;
+    drawing = false;
+    redoStrokes = [];
+
+    strokes.push(finishedStroke);
+
+    saveCurrentBoard();
+    renderCanvas();
+    saveStrokeToCloud(finishedStroke);
+}
+
+function getTouchDistance(a, b) {
+    const dx = a.x - b.x;
+    const dy = a.y - b.y;
+
+    return Math.sqrt(dx * dx + dy * dy);
+}
+
+function getTouchMiddle(a, b) {
+    return {
+        x: (a.x + b.x) / 2,
+        y: (a.y + b.y) / 2
+    };
+}
+
+function startPinch() {
+    const touches = Array.from(activeTouchPointers.values());
+
+    if (touches.length < 2) return;
+
+    finishDrawing();
+
+    panning = false;
+    pinching = true;
+
+    const first = touches[0];
+    const second = touches[1];
+
+    const middle = getTouchMiddle(first, second);
+
+    pinchStartDistance = getTouchDistance(first, second);
+    pinchStartZoom = zoom;
+
+    pinchWorldX = (middle.x - offsetX) / zoom;
+    pinchWorldY = (middle.y - offsetY) / zoom;
+}
+
+canvas.addEventListener("pointerdown", event => {
+
+    if (mainApp.hidden) return;
+
+    lastPointerX = event.clientX;
+    lastPointerY = event.clientY;
+
+    canvas.setPointerCapture(event.pointerId);
+
+    /* DOTYK TELEFONU */
+
+    if (event.pointerType === "touch") {
+
+        activeTouchPointers.set(event.pointerId, {
+            x: event.clientX,
+            y: event.clientY
+        });
+
+        if (activeTouchPointers.size >= 2) {
+            startPinch();
+            return;
+        }
+
+        if (activeTouchPointers.size === 1) {
+
+            drawing = true;
+
+            const rect = canvas.getBoundingClientRect();
+
+            const position = screenToWorld(
+                event.clientX - rect.left,
+                event.clientY - rect.top
+            );
+
+            activeStroke = {
+                tool: currentTool,
+                color: penColor,
+                size: currentTool === "eraser" ? eraserSize : penSize,
+                points: [position]
+            };
+
+            renderCanvas();
+        }
+
+        return;
+    }
+
+    /* MYSZKA */
+
+    if (event.button === 2) {
+        panning = true;
+        canvas.style.cursor = "grabbing";
+        return;
+    }
+
+    if (event.button !== 0) return;
+
+    drawing = true;
+
+    const rect = canvas.getBoundingClientRect();
+
+    const position = screenToWorld(
+        event.clientX - rect.left,
+        event.clientY - rect.top
+    );
+
+    activeStroke = {
+        tool: currentTool,
+        color: penColor,
+        size: currentTool === "eraser" ? eraserSize : penSize,
+        points: [position]
+    };
+
+    renderCanvas();
+});
+
+canvas.addEventListener("pointermove", event => {
+
+    /* AKTUALIZACJA POŁOŻENIA PALCÓW */
+
+    if (event.pointerType === "touch") {
+
+        if (activeTouchPointers.has(event.pointerId)) {
+            activeTouchPointers.set(event.pointerId, {
+                x: event.clientX,
+                y: event.clientY
+            });
+        }
+
+        /* ZOOM DWOMA PALCAMI */
+
+        if (pinching && activeTouchPointers.size >= 2) {
+
+            const touches = Array.from(activeTouchPointers.values());
+
+            const first = touches[0];
+            const second = touches[1];
+
+            const distance = getTouchDistance(first, second);
+            const middle = getTouchMiddle(first, second);
+
+            if (pinchStartDistance > 0) {
+
+                const scale = distance / pinchStartDistance;
+
+                zoom = Math.min(
+                    8,
+                    Math.max(0.1, pinchStartZoom * scale)
+                );
+
+                offsetX = middle.x - pinchWorldX * zoom;
+                offsetY = middle.y - pinchWorldY * zoom;
+
+                renderCanvas();
+            }
+
+            return;
+        }
+
+        if (pinching) return;
+    }
+
+    /* PRZESUWANIE MYSZKĄ */
+
+    if (panning) {
+
+        const dx = event.clientX - lastPointerX;
+        const dy = event.clientY - lastPointerY;
+
+        offsetX += dx;
+        offsetY += dy;
+
+        lastPointerX = event.clientX;
+        lastPointerY = event.clientY;
+
+        renderCanvas();
+        return;
+    }
+
+    /* RYSOWANIE JEDNYM PALCEM LUB MYSZKĄ */
+
+    if (!drawing || !activeStroke) return;
+
+    const rect = canvas.getBoundingClientRect();
+
+    const position = screenToWorld(
+        event.clientX - rect.left,
+        event.clientY - rect.top
+    );
+
+    activeStroke.points.push(position);
+
+    renderCanvas();
+});
+
+function stopPointer(event) {
+
+    /* ZAKOŃCZENIE DOTYKU */
+
+    if (event.pointerType === "touch") {
+
+        activeTouchPointers.delete(event.pointerId);
+
+        if (pinching) {
+
+            if (activeTouchPointers.size < 2) {
+                pinching = false;
+                pinchStartDistance = 0;
+            }
+
+            return;
+        }
+
+        finishDrawing();
+        return;
+    }
+
+    /* ZAKOŃCZENIE PRZESUWANIA MYSZKĄ */
+
+    if (panning) {
+        panning = false;
+        canvas.style.cursor = "";
+    }
+
+    /* ZAKOŃCZENIE RYSOWANIA MYSZKĄ */
+
+    finishDrawing();
+}
+
+canvas.addEventListener("pointerup", stopPointer);
+canvas.addEventListener("pointercancel", stopPointer);
+
+/* PRZYBLIŻANIE I ODDALANIE KÓŁKIEM MYSZY */
+
+canvas.addEventListener("wheel", event => {
+
+    event.preventDefault();
+
+    const rect = canvas.getBoundingClientRect();
+
+    const mouseX = event.clientX - rect.left;
+    const mouseY = event.clientY - rect.top;
+
+    const worldX = (mouseX - offsetX) / zoom;
+    const worldY = (mouseY - offsetY) / zoom;
+
+    const zoomFactor = event.deltaY < 0 ? 1.12 : 1 / 1.12;
+
+    const newZoom = Math.min(
+        8,
+        Math.max(0.1, zoom * zoomFactor)
+    );
+
+    zoom = newZoom;
+
+    offsetX = mouseX - worldX * zoom;
+    offsetY = mouseY - worldY * zoom;
+
+    renderCanvas();
+
+}, { passive: false });
+
+/* NARZĘDZIA */
+
+document.querySelectorAll("[data-tool]").forEach(button => {
+
+    button.addEventListener("click", () => {
+
+        currentTool = button.dataset.tool;
+
+        document.querySelectorAll("[data-tool]").forEach(b => {
+            b.classList.remove("active");
+        });
+
+        button.classList.add("active");
+    });
+});
+
+const colorPanel = document.getElementById("colorPanel");
+const sizePanel = document.getElementById("sizePanel");
+
+document.getElementById("colorButton").addEventListener("click", () => {
+    colorPanel.classList.toggle("open");
+    sizePanel.classList.remove("open");
+});
+
+document.getElementById("sizeButton").addEventListener("click", () => {
+    sizePanel.classList.toggle("open");
+    colorPanel.classList.remove("open");
+});
+
+document.querySelectorAll(".color").forEach(button => {
+
+    button.addEventListener("click", () => {
+
+        penColor = button.dataset.color;
+
+        document.querySelectorAll(".color").forEach(b => {
+            b.classList.remove("selected");
+        });
+
+        button.classList.add("selected");
+        colorPanel.classList.remove("open");
+    });
+});
+
+document.getElementById("penSize").addEventListener("input", event => {
+    penSize = Number(event.target.value);
+    document.getElementById("penValue").textContent = penSize;
+});
+
+document.getElementById("eraserSize").addEventListener("input", event => {
+    eraserSize = Number(event.target.value);
+    document.getElementById("eraserValue").textContent = eraserSize;
+});
+
+/* COFANIE I PRZYWRACANIE */
+
+document.getElementById("undo").addEventListener("click", async () => {
+
+    if (strokes.length === 0) return;
+
+    const stroke = strokes.pop();
+    redoStrokes.push(stroke);
+    saveCurrentBoard();
+    renderCanvas();
+
+    if (stroke.id && currentBoardCollection) {
+        try {
+            await deleteDoc(doc(currentBoardCollection, stroke.id));
+        } catch (error) {
+            console.error("Nie udało się cofnąć kreski:", error);
+            alert("Nie udało się cofnąć rysunku w Firebase.");
+        }
+    }
+});
+
+document.getElementById("redo").addEventListener("click", () => {
+
+    if (redoStrokes.length === 0) return;
+
+    const stroke = redoStrokes.pop();
+    delete stroke.id;
+    strokes.push(stroke);
+    saveCurrentBoard();
+    renderCanvas();
+    saveStrokeToCloud(stroke);
+});
+
+</script>
+
+</body>
+</html>
