@@ -72,6 +72,25 @@ button:disabled {
     background: #f5f5f5;
 }
 
+.authBox h2 {
+    text-align: center;
+    font-size: 19px;
+    font-weight: normal;
+    margin: 8px 0 16px;
+}
+
+.authBox .authTextButton {
+    border: 0;
+    padding: 7px;
+    margin-top: 3px;
+    color: #444;
+    text-decoration: underline;
+}
+
+.authBox .authTextButton:hover {
+    background: #f7f7f7;
+}
+
 .authHint {
     color: #666;
     font-size: 13px;
@@ -370,6 +389,12 @@ button:disabled {
     pointer-events: none;
 }
 
+
+#adminSearchResults { display:flex; flex-direction:column; gap:7px; max-height:55vh; overflow-y:auto; margin-top:10px; }
+.adminSearchResult { width:100%; text-align:left; padding:12px 14px; border:1px solid #ddd; border-radius:8px; background:white; color:#222; }
+.adminSearchResult:hover { background:#f5f5f5; }
+.adminSearchResult small { display:block; color:#777; margin-top:4px; }
+
 /* OKNA ZAPROSZEŃ I ZARZĄDZANIA */
 
 .floatingPanel {
@@ -646,22 +671,33 @@ button:disabled {
     <div class="authBox">
         <h1>Wspólna tablica</h1>
 
-        <input id="email" type="email" placeholder="Adres e-mail">
-        <input id="username" type="text" placeholder="Unikalna nazwa użytkownika">
-        <input id="password" type="password" placeholder="Hasło">
+        <div id="loginView">
+            <input id="loginEmail" type="email" placeholder="Adres e-mail" autocomplete="email">
+            <input id="loginPassword" type="password" placeholder="Hasło" autocomplete="current-password">
+            <button id="loginButton">Zaloguj się</button>
+            <button class="authTextButton" id="showRegisterButton">Utwórz nowe konto</button>
+            <button class="authTextButton" id="showResetButton">Odzyskaj hasło</button>
+            <button id="guestButton">Wejdź jako gość</button>
+        </div>
 
-        <p class="authHint">
-            Przy rejestracji podaj e-mail, hasło i unikalną nazwę.
-            Przy logowaniu wystarczą e-mail i hasło.
-            Jeśli konto istnieje, ale nie ma profilu, wpisz również nazwę użytkownika.
-        </p>
+        <div id="registerView" hidden>
+            <h2>Rejestracja</h2>
+            <input id="registerEmail" type="email" placeholder="Adres e-mail" autocomplete="email">
+            <input id="registerUsername" type="text" placeholder="Nazwa użytkownika" autocomplete="username">
+            <input id="registerPassword" type="password" placeholder="Hasło" autocomplete="new-password">
+            <button id="registerButton">Utwórz konto</button>
+            <button class="authTextButton" id="backFromRegisterButton">Wróć do logowania</button>
+        </div>
 
-        <button id="registerButton">Utwórz konto</button>
-        <button id="loginButton">Zaloguj się</button>
-        <button id="guestButton">Wejdź jako gość</button>
-        <button id="resetButton">Odzyskaj hasło</button>
+        <div id="resetView" hidden>
+            <h2>Odzyskiwanie hasła</h2>
+            <p class="authHint">Wpisz adres e-mail przypisany do konta. Wyślemy na niego wiadomość z instrukcją zmiany hasła.</p>
+            <input id="resetEmail" type="email" placeholder="Adres e-mail" autocomplete="email">
+            <button id="sendResetButton">Wyślij wiadomość</button>
+            <button class="authTextButton" id="backFromResetButton">Wróć do logowania</button>
+        </div>
 
-        <div id="authMessage"></div>
+        <div id="authMessage" aria-live="polite"></div>
     </div>
 </div>
 
@@ -672,6 +708,7 @@ button:disabled {
             <h1>Wspólna tablica</h1>
 
             <div class="headerActions">
+                <button class="notificationButton" id="adminSearchButton" title="Wyszukaj serwery" aria-label="Wyszukaj serwery" hidden>⌕</button>
                 <button class="notificationButton" id="homeNotificationsButton" title="Powiadomienia" aria-label="Powiadomienia">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
                     <span class="notificationCount" id="homeNotificationCount" hidden>0</span>
@@ -801,6 +838,13 @@ button:disabled {
         <button class="closePanelButton" id="closeManagerButton">×</button>
     </div>
 
+    <h2>Ustawienia serwera</h2>
+    <input class="panelInput" id="renameRoomInput" type="text" maxlength="30" placeholder="Nowa nazwa serwera">
+    <button class="actionButton" id="renameRoomButton">Zmień nazwę serwera</button>
+    <button class="actionButton dangerButton" id="deleteRoomButton">Usuń serwer</button>
+
+    <hr class="panelDivider">
+
     <p class="authHint">
         Wpisz dokładną nazwę użytkownika, aby wysłać zaproszenie.
     </p>
@@ -826,6 +870,17 @@ button:disabled {
     <div id="membersList">
         <div class="panelEmpty">Wczytywanie członków...</div>
     </div>
+</div>
+
+<!-- WYSZUKIWARKA SERWERÓW DLA ADMINISTRATORA -->
+<div class="floatingPanel" id="adminSearchPanel" hidden style="left:50%;right:auto;top:50%;transform:translate(-50%,-50%);width:min(720px,calc(100vw - 28px));max-height: min(80vh, 760px);">
+    <div class="panelHeader">
+        <h2>Wyszukiwarka serwerów</h2>
+        <button class="closePanelButton" id="closeAdminSearchButton">×</button>
+    </div>
+    <input class="panelInput" id="adminSearchInput" type="search" placeholder="Wpisz nazwę serwera..." autocomplete="off">
+    <div class="panelEmpty" id="adminSearchStatus">Wczytywanie listy serwerów...</div>
+    <div id="adminSearchResults"></div>
 </div>
 
 <script type="module">
@@ -882,10 +937,11 @@ const authMessage = document.getElementById("authMessage");
 
 let authActionInProgress = false;
 let currentUsername = "";
-const ADMIN_USERNAME = "PRogrAMiStA2116";
+const ADMIN_UID = "l7JUpdruIifrurJkBXJEOklxs8h2";
 
 function isAdminAccount() {
-    return currentUsername.trim() === ADMIN_USERNAME;
+    return !!auth.currentUser && !auth.currentUser.isAnonymous
+        && auth.currentUser.uid === ADMIN_UID;
 }
 
 function isValidRoomSlot(slot) {
@@ -902,6 +958,18 @@ function showMessage(message, error = true) {
     authMessage.style.color = error ? "#c22" : "#16833b";
     authMessage.textContent = message;
 }
+
+function showAuthView(viewName) {
+    document.getElementById("loginView").hidden = viewName !== "login";
+    document.getElementById("registerView").hidden = viewName !== "register";
+    document.getElementById("resetView").hidden = viewName !== "reset";
+    showMessage("");
+}
+
+document.getElementById("showRegisterButton").addEventListener("click", () => showAuthView("register"));
+document.getElementById("showResetButton").addEventListener("click", () => showAuthView("reset"));
+document.getElementById("backFromRegisterButton").addEventListener("click", () => showAuthView("login"));
+document.getElementById("backFromResetButton").addEventListener("click", () => showAuthView("login"));
 
 function showManagerStatus(message, error = false) {
     const status = document.getElementById("managerStatus");
@@ -930,6 +998,9 @@ function updateAccountControls() {
 
     document.getElementById("logoutButton").textContent =
         guest ? "Zaloguj" : "Wyloguj";
+
+    const adminSearchButton = document.getElementById("adminSearchButton");
+    if (adminSearchButton) adminSearchButton.hidden = !isAdminAccount();
 }
 
 function makeRoomId(ownerUid, slot) {
@@ -1442,6 +1513,118 @@ document.getElementById("closeNotificationsButton")
         document.getElementById("notificationsPanel").hidden = true;
     });
 
+/* WYSZUKIWARKA SERWERÓW ADMINISTRATORA */
+
+let adminSearchRooms = [];
+const adminSearchPanel = document.getElementById("adminSearchPanel");
+const adminSearchInput = document.getElementById("adminSearchInput");
+const adminSearchResults = document.getElementById("adminSearchResults");
+const adminSearchStatus = document.getElementById("adminSearchStatus");
+
+function renderAdminSearchResults() {
+    const phrase = adminSearchInput.value.trim().toLowerCase();
+    adminSearchResults.replaceChildren();
+
+    const matches = adminSearchRooms.filter(room =>
+        String(room.name || "Prywatny serwer").toLowerCase().includes(phrase)
+    );
+
+    adminSearchStatus.textContent = matches.length
+        ? `Znaleziono serwerów: ${matches.length}`
+        : "Nie znaleziono serwerów o takiej nazwie.";
+
+    matches.forEach(room => {
+        const button = document.createElement("button");
+        button.className = "adminSearchResult";
+
+        const title = document.createElement("strong");
+        title.textContent = room.name || "Prywatny serwer";
+
+        const details = document.createElement("small");
+        details.textContent =
+            `Właściciel: ${room.ownerUsername || "Nazwa niedostępna"} · Serwer ${room.slot}`;
+
+        button.append(title, details);
+
+        button.addEventListener("click", async () => {
+            adminSearchPanel.hidden = true;
+            await openPrivateRoom(room.ownerUid, room.slot, room.name);
+        });
+
+        adminSearchResults.appendChild(button);
+    });
+}
+
+async function openAdminSearch() {
+    if (!isAdminAccount()) return;
+
+    adminSearchPanel.hidden = false;
+    adminSearchInput.value = "";
+    adminSearchStatus.textContent = "Wczytywanie listy serwerów...";
+    adminSearchResults.replaceChildren();
+
+    try {
+        const snapshot = await getDocs(collection(db, "privateRoomNames"));
+
+        const rooms = snapshot.docs
+            .map(item => ({ id: item.id, ...item.data() }))
+            .filter(room => room.ownerUid && isValidRoomSlot(String(room.slot)));
+
+        // Pobieramy profile tylko raz dla każdego właściciela.
+        const ownerUids = [...new Set(rooms.map(room => room.ownerUid))];
+
+        const ownerProfiles = await Promise.all(ownerUids.map(async ownerUid => {
+            try {
+                const profileSnapshot = await getDoc(doc(db, "users", ownerUid));
+
+                if (!profileSnapshot.exists()) {
+                    return [ownerUid, "Nazwa niedostępna"];
+                }
+
+                const profile = profileSnapshot.data();
+                const username = typeof profile.username === "string"
+                    ? profile.username.trim()
+                    : "";
+
+                return [ownerUid, username || "Nazwa niedostępna"];
+            } catch (profileError) {
+                console.warn(
+                    "Nie udało się pobrać nazwy właściciela serwera:",
+                    profileError
+                );
+                return [ownerUid, "Nazwa niedostępna"];
+            }
+        }));
+
+        const ownerNames = new Map(ownerProfiles);
+
+        adminSearchRooms = rooms
+            .map(room => ({
+                ...room,
+                ownerUsername: ownerNames.get(room.ownerUid) || "Nazwa niedostępna"
+            }))
+            .sort((a, b) =>
+                String(a.name || "").localeCompare(String(b.name || ""), "pl")
+            );
+
+        renderAdminSearchResults();
+    } catch (error) {
+        console.error("Nie udało się wczytać listy serwerów:", error);
+        adminSearchStatus.textContent =
+            "Nie udało się wczytać serwerów. Sprawdź reguły Firestore.";
+    }
+}
+
+document.getElementById("adminSearchButton")
+    .addEventListener("click", openAdminSearch);
+
+document.getElementById("closeAdminSearchButton")
+    .addEventListener("click", () => {
+        adminSearchPanel.hidden = true;
+    });
+
+adminSearchInput.addEventListener("input", renderAdminSearchResults);
+
 /* PRYWATNE SERWERY */
 
 const privateRoomsContainer = document.getElementById("privateRooms");
@@ -1739,7 +1922,7 @@ async function openPrivateRoom(ownerUid, slot, roomName) {
             return;
         }
 
-        if (ownerUid !== user.uid) {
+        if (ownerUid !== user.uid && !isAdminAccount()) {
 
             const memberRef = doc(
                 db,
@@ -1799,6 +1982,7 @@ async function openRoomManager(ownerUid, slot, roomName) {
         "Zarządzanie: " + roomName;
 
     document.getElementById("inviteUsernameInput").value = "";
+    document.getElementById("renameRoomInput").value = roomName || "";
     showManagerStatus("");
 
     document.getElementById("notificationsPanel").hidden = true;
@@ -1943,6 +2127,108 @@ async function removeRoomMember(memberUid) {
 
     alert("Dostęp użytkownika został odebrany.");
 }
+
+/* ZMIANA NAZWY I USUWANIE SERWERA */
+
+async function renameManagedRoom() {
+    const user = auth.currentUser;
+    if (!user || !managedRoom || user.uid !== managedRoom.ownerUid) return;
+
+    const newName = document.getElementById("renameRoomInput").value.trim();
+    if (!/^[a-zA-Z0-9_]{3,30}$/.test(newName)) {
+        showManagerStatus("Nazwa musi mieć 3–30 znaków: litery, cyfry lub _. ", true);
+        return;
+    }
+
+    const newKey = newName.toLowerCase();
+    const oldKey = String(managedRoom.roomName || "").toLowerCase();
+    if (newKey === oldKey) {
+        showManagerStatus("To już jest aktualna nazwa.");
+        return;
+    }
+
+    const button = document.getElementById("renameRoomButton");
+    button.disabled = true;
+    try {
+        const newNameRef = doc(db, "privateRoomNames", newKey);
+        const existing = await getDoc(newNameRef);
+        if (existing.exists()) {
+            showManagerStatus("Ta nazwa jest już zajęta. Wybierz inną.", true);
+            return;
+        }
+
+        const roomRef = doc(db, "users", managedRoom.ownerUid, "privateRooms", managedRoom.slot);
+        const oldNameRef = doc(db, "privateRoomNames", oldKey);
+        const batch = writeBatch(db);
+        batch.update(roomRef, { name: newName, nameKey: newKey });
+        batch.set(newNameRef, { ownerUid: managedRoom.ownerUid, slot: managedRoom.slot, name: newName, nameKey: newKey });
+        batch.delete(oldNameRef);
+        await batch.commit();
+
+        managedRoom.roomName = newName;
+        document.getElementById("managerRoomTitle").textContent = "Zarządzanie: " + newName;
+        showManagerStatus("Nazwa serwera została zmieniona.");
+        await loadPrivateRooms();
+    } catch (error) {
+        console.error(error);
+        showManagerStatus("Nie udało się zmienić nazwy. Sprawdź reguły Firestore.", true);
+    } finally {
+        button.disabled = false;
+    }
+}
+
+async function deleteDocumentsInBatches(references) {
+    for (let start = 0; start < references.length; start += 400) {
+        const batch = writeBatch(db);
+        references.slice(start, start + 400).forEach(reference => batch.delete(reference));
+        await batch.commit();
+    }
+}
+
+async function deleteManagedRoom() {
+    const user = auth.currentUser;
+    if (!user || !managedRoom || user.uid !== managedRoom.ownerUid) return;
+    const roomName = managedRoom.roomName;
+    if (!confirm(`Czy na pewno usunąć serwer „${roomName}”? Tej operacji nie można cofnąć.`)) return;
+
+    const button = document.getElementById("deleteRoomButton");
+    button.disabled = true;
+    try {
+        const base = ["users", managedRoom.ownerUid, "privateRooms", managedRoom.slot];
+        const membersRef = collection(db, ...base, "members");
+        const strokesRef = collection(db, ...base, "strokes");
+        const [membersSnapshot, strokesSnapshot] = await Promise.all([getDocs(membersRef), getDocs(strokesRef)]);
+        const deletes = [];
+
+        for (const member of membersSnapshot.docs) {
+            deletes.push(doc(db, ...base, "members", member.id));
+            const joinedRef = doc(db, "users", member.id, "joinedRooms", makeRoomId(managedRoom.ownerUid, managedRoom.slot));
+            const joinedSnapshot = await getDoc(joinedRef);
+            if (joinedSnapshot.exists()) deletes.push(joinedRef);
+        }
+        strokesSnapshot.docs.forEach(stroke => deletes.push(doc(db, ...base, "strokes", stroke.id)));
+        await deleteDocumentsInBatches(deletes);
+
+        const roomRef = doc(db, ...base);
+        const nameRef = doc(db, "privateRoomNames", roomName.toLowerCase());
+        const finalBatch = writeBatch(db);
+        finalBatch.delete(roomRef);
+        finalBatch.delete(nameRef);
+        await finalBatch.commit();
+
+        document.getElementById("roomManager").hidden = true;
+        managedRoom = null;
+        await loadPrivateRooms();
+        alert("Serwer został usunięty.");
+    } catch (error) {
+        console.error(error);
+        alert("Nie udało się całkowicie usunąć serwera: " + error.message + ". Sprawdź reguły Firestore.");
+        button.disabled = false;
+    }
+}
+
+document.getElementById("renameRoomButton").addEventListener("click", renameManagedRoom);
+document.getElementById("deleteRoomButton").addEventListener("click", deleteManagedRoom);
 
 /* WYSYŁANIE ZAPROSZENIA */
 
@@ -2315,9 +2601,9 @@ onAuthStateChanged(auth, async user => {
 
 document.getElementById("registerButton").addEventListener("click", async () => {
 
-    const email = document.getElementById("email").value.trim();
-    const username = document.getElementById("username").value.trim();
-    const password = document.getElementById("password").value;
+    const email = document.getElementById("registerEmail").value.trim();
+    const username = document.getElementById("registerUsername").value.trim();
+    const password = document.getElementById("registerPassword").value;
 
     if (!email || !username || !password) {
         showMessage("Wypełnij e-mail, nazwę użytkownika i hasło.");
@@ -2337,14 +2623,10 @@ document.getElementById("registerButton").addEventListener("click", async () => 
     const button = document.getElementById("registerButton");
     button.disabled = true;
     authActionInProgress = true;
-
     showMessage("Tworzenie konta...", false);
 
     try {
-        const credential = await createUserWithEmailAndPassword(
-            auth, email, password
-        );
-
+        const credential = await createUserWithEmailAndPassword(auth, email, password);
         await createUserProfile(credential.user, username);
         await showUserProfile(credential.user);
         updateAccountControls();
@@ -2352,16 +2634,13 @@ document.getElementById("registerButton").addEventListener("click", async () => 
 
     } catch (error) {
         console.error(error);
-
         const messages = {
             "auth/email-already-in-use": "Ten adres e-mail jest już używany. Spróbuj się zalogować.",
             "auth/invalid-email": "Podany adres e-mail jest nieprawidłowy.",
             "auth/weak-password": "Hasło jest za słabe.",
             "auth/network-request-failed": "Problem z połączeniem internetowym."
         };
-
         showMessage(messages[error.code] || error.message);
-
     } finally {
         authActionInProgress = false;
         button.disabled = false;
@@ -2372,57 +2651,45 @@ document.getElementById("registerButton").addEventListener("click", async () => 
 
 document.getElementById("loginButton").addEventListener("click", async () => {
 
-    const email = document.getElementById("email").value.trim();
-    const username = document.getElementById("username").value.trim();
-    const password = document.getElementById("password").value;
+    const email = document.getElementById("loginEmail").value.trim();
+    const password = document.getElementById("loginPassword").value;
 
     if (!email || !password) {
-        showMessage("Wpisz e-mail i hasło.");
+        showMessage("Wpisz adres e-mail i hasło.");
         return;
     }
 
     const button = document.getElementById("loginButton");
     button.disabled = true;
     authActionInProgress = true;
+    showMessage("Logowanie...", false);
 
     try {
-        const credential = await signInWithEmailAndPassword(
-            auth, email, password
-        );
-
+        const credential = await signInWithEmailAndPassword(auth, email, password);
         const user = credential.user;
         const userRef = doc(db, "users", user.uid);
         const userSnapshot = await getDoc(userRef);
 
-        if (userSnapshot.exists()) {
-            await showUserProfile(user);
-        } else {
-            if (!username) {
-                await signOut(auth);
-                showMessage("To konto nie ma jeszcze profilu. Wpisz nazwę użytkownika i zaloguj się ponownie.");
-                return;
-            }
-
-            await createUserProfile(user, username);
-            await showUserProfile(user);
+        if (!userSnapshot.exists()) {
+            await signOut(auth);
+            showMessage("To konto nie ma jeszcze profilu. Skontaktuj się z administratorem.");
+            return;
         }
 
+        await showUserProfile(user);
         updateAccountControls();
         startInvitationListener(user);
 
     } catch (error) {
         console.error(error);
-
         const messages = {
             "auth/invalid-credential": "Nieprawidłowy e-mail lub hasło.",
             "auth/user-not-found": "Nie znaleziono takiego konta.",
             "auth/wrong-password": "Nieprawidłowe hasło.",
             "auth/too-many-requests": "Zbyt wiele prób. Spróbuj później.",
-            "permission-denied": "Firebase zablokował zapis profilu. Sprawdzimy reguły bazy."
+            "auth/network-request-failed": "Problem z połączeniem internetowym."
         };
-
         showMessage(messages[error.code] || error.message);
-
     } finally {
         authActionInProgress = false;
         button.disabled = false;
@@ -2464,21 +2731,28 @@ document.getElementById("guestButton").addEventListener("click", async () => {
 
 /* ODZYSKIWANIE HASŁA */
 
-document.getElementById("resetButton").addEventListener("click", async () => {
+document.getElementById("sendResetButton").addEventListener("click", async () => {
 
-    const email = document.getElementById("email").value.trim();
-
+    const email = document.getElementById("resetEmail").value.trim();
     if (!email) {
-        showMessage("Najpierw wpisz swój adres e-mail.");
+        showMessage("Wpisz swój adres e-mail.");
         return;
     }
 
+    const button = document.getElementById("sendResetButton");
+    button.disabled = true;
     try {
         await sendPasswordResetEmail(auth, email);
-        showMessage("Wysłaliśmy wiadomość do odzyskiwania hasła.", false);
+        showMessage("Jeśli konto jest przypisane do tego adresu, wysłaliśmy wiadomość z instrukcją.", false);
     } catch (error) {
         console.error(error);
-        showMessage("Nie udało się wysłać wiadomości. Sprawdź adres e-mail.");
+        if (error.code === "auth/invalid-email") {
+            showMessage("Podany adres e-mail jest nieprawidłowy.");
+        } else {
+            showMessage("Nie udało się wysłać wiadomości. Sprawdź adres i spróbuj ponownie.");
+        }
+    } finally {
+        button.disabled = false;
     }
 });
 
